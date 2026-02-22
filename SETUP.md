@@ -37,7 +37,18 @@ This sets up simplified Row Level Security policies.
 
 You should see `nodes` and `edges` in the results, confirming realtime is enabled.
 
-## Step 5: Get API Credentials
+## Step 5: Add Node Labels (Migration)
+
+If you set up the database before the node labels feature was added:
+
+1. In Supabase SQL Editor, create a new query
+2. Copy the entire contents of `supabase/add-node-labels.sql` from this project
+3. Paste it into the SQL editor
+4. Click **Run**
+
+This adds the `label` column to the `nodes` table.
+
+## Step 6: Get API Credentials
 
 1. Go to **Project Settings** (gear icon in left sidebar)
 2. Click **API** in the settings menu
@@ -45,7 +56,7 @@ You should see `nodes` and `edges` in the results, confirming realtime is enable
    - **Project URL** → This is your `VITE_SUPABASE_URL`
    - **anon public** key → This is your `VITE_SUPABASE_ANON_KEY`
 
-## Step 6: Configure Environment
+## Step 7: Configure Environment
 
 Create a `.env` file in the `sugr` directory:
 
@@ -56,7 +67,7 @@ VITE_SUPABASE_ANON_KEY=your-anon-key-here
 
 Replace the values with what you copied from Supabase.
 
-## Step 7: Configure Authentication
+## Step 8: Configure Authentication
 
 1. Go to **Authentication** → **Providers**
 2. Make sure **Email** is enabled
@@ -65,7 +76,7 @@ Replace the values with what you copied from Supabase.
    - Scroll to "Email" section
    - Turn OFF "Enable email confirmations"
 
-## Step 8: Run the App
+## Step 9: Run the App
 
 ```bash
 cd sugr

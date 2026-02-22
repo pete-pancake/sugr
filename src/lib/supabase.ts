@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Profile, Graph, Node, Edge, GraphMember, MemberRole } from '../types/database';
+import type { Profile, Graph, Node, Edge, GraphMember, MemberRole, NodeType } from '../types/database';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -139,20 +139,75 @@ export const getNodes = async (graphId: string): Promise<Node[]> => {
   return data as Node[];
 };
 
-export const createNode = async (graphId: string, positionX: number, positionY: number): Promise<Node> => {
+export const createNode = async (
+  graphId: string, 
+  positionX: number, 
+  positionY: number, 
+  label: string = '',
+  parentId: string | null = null,
+  nodeType: string = 'default'
+): Promise<Node> => {
   const { data, error } = await supabase
     .from('nodes')
-    .insert({ graph_id: graphId, position_x: positionX, position_y: positionY })
+    .insert({ 
+      graph_id: graphId, 
+      position_x: positionX, 
+      position_y: positionY, 
+      label,
+      parent_id: parentId,
+      node_type: nodeType
+    })
     .select()
     .single();
   if (error) throw error;
   return data as Node;
 };
 
-export const updateNode = async (nodeId: string, positionX: number, positionY: number): Promise<Node> => {
+export const updateNode = async (nodeId: string, positionX: number, positionY: number, label?: string): Promise<Node> => {
+  const updates: { position_x: number; position_y: number; label?: string } = { 
+    position_x: positionX, 
+    position_y: positionY 
+  };
+  if (label !== undefined) {
+    updates.label = label;
+  }
+  
   const { data, error } = await supabase
     .from('nodes')
-    .update({ position_x: positionX, position_y: positionY })
+    .update(updates)
+    .eq('id', nodeId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Node;
+};
+
+export const updateNodeLabel = async (nodeId: string, label: string): Promise<Node> => {
+  const { data, error } = await supabase
+    .from('nodes')
+    .update({ label })
+    .eq('id', nodeId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Node;
+};
+
+export const updateNodeType = async (nodeId: string, nodeType: string): Promise<Node> => {
+  const { data, error } = await supabase
+    .from('nodes')
+    .update({ node_type: nodeType })
+    .eq('id', nodeId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as Node;
+};
+
+export const updateNodeCollapsed = async (nodeId: string, isCollapsed: boolean): Promise<Node> => {
+  const { data, error } = await supabase
+    .from('nodes')
+    .update({ is_collapsed: isCollapsed })
     .eq('id', nodeId)
     .select()
     .single();
@@ -267,4 +322,44 @@ export const getUserRole = async (graphId: string): Promise<MemberRole | null> =
   }
   
   return (data as { role: MemberRole }).role;
+};
+
+// Node Type helpers
+export const getNodeTypes = async (graphId: string): Promise<NodeType[]> => {
+  const { data, error } = await supabase
+    .from('node_types')
+    .select('*')
+    .eq('graph_id', graphId)
+    .order('name');
+  if (error) throw error;
+  return data as NodeType[];
+};
+
+export const createNodeType = async (graphId: string, name: string, color: string): Promise<NodeType> => {
+  const { data, error } = await supabase
+    .from('node_types')
+    .insert({ graph_id: graphId, name, color })
+    .select()
+    .single();
+  if (error) throw error;
+  return data as NodeType;
+};
+
+export const updateNodeTypeRecord = async (nodeTypeId: string, updates: { name?: string; color?: string }): Promise<NodeType> => {
+  const { data, error } = await supabase
+    .from('node_types')
+    .update(updates)
+    .eq('id', nodeTypeId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as NodeType;
+};
+
+export const deleteNodeType = async (nodeTypeId: string): Promise<void> => {
+  const { error } = await supabase
+    .from('node_types')
+    .delete()
+    .eq('id', nodeTypeId);
+  if (error) throw error;
 };

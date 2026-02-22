@@ -13,12 +13,17 @@ import {
   getUserRole,
   createNode,
   updateNode,
+  updateNodeLabel,
   deleteNode,
   createEdge,
   deleteEdge,
   updateGraph,
+  getNodeTypes,
+  createNodeType,
+  updateNodeType,
+  updateNodeCollapsed,
 } from '../lib/supabase';
-import type { Graph, Node, Edge, MemberRole } from '../types/database';
+import type { Graph, Node, Edge, MemberRole, NodeType } from '../types/database';
 
 export const GraphPage: React.FC = () => {
   const { graphId } = useParams<{ graphId: string }>();
@@ -27,6 +32,7 @@ export const GraphPage: React.FC = () => {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [nodeTypes, setNodeTypes] = useState<NodeType[]>([]);
   const [userRole, setUserRole] = useState<MemberRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,18 +47,20 @@ export const GraphPage: React.FC = () => {
       try {
         setLoading(true);
         
-        // Fetch graph, nodes, edges, and user role in parallel
-        const [graphData, nodesData, edgesData, role] = await Promise.all([
+        // Fetch graph, nodes, edges, user role, and node types in parallel
+        const [graphData, nodesData, edgesData, role, typesData] = await Promise.all([
           getGraph(graphId),
           getNodes(graphId),
           getEdges(graphId),
           getUserRole(graphId),
+          getNodeTypes(graphId),
         ]);
 
         setGraph(graphData);
         setNodes(nodesData);
         setEdges(edgesData);
         setUserRole(role);
+        setNodeTypes(typesData);
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load graph');
@@ -107,10 +115,10 @@ export const GraphPage: React.FC = () => {
   });
 
   // Node operations
-  const handleNodeAdd = async (position: { x: number; y: number }) => {
+  const handleNodeAdd = async (position: { x: number; y: number }, parentId: string | null = null, nodeType: string = 'default') => {
     if (!graphId) return;
     try {
-      await createNode(graphId, position.x, position.y);
+      await createNode(graphId, position.x, position.y, '', parentId, nodeType);
     } catch (err) {
       console.error('Failed to add node:', err);
     }
@@ -132,6 +140,30 @@ export const GraphPage: React.FC = () => {
     }
   };
 
+  const handleNodeLabelUpdate = async (nodeId: string, label: string) => {
+    try {
+      await updateNodeLabel(nodeId, label);
+    } catch (err) {
+      console.error('Failed to update node label:', err);
+    }
+  };
+
+  const handleNodeTypeUpdate = async (nodeId: string, nodeType: string) => {
+    try {
+      await updateNodeType(nodeId, nodeType);
+    } catch (err) {
+      console.error('Failed to update node type:', err);
+    }
+  };
+
+  const handleNodeCollapseToggle = async (nodeId: string, isCollapsed: boolean) => {
+    try {
+      await updateNodeCollapsed(nodeId, isCollapsed);
+    } catch (err) {
+      console.error('Failed to update node collapse state:', err);
+    }
+  };
+
   // Edge operations
   const handleEdgeAdd = async (sourceId: string, targetId: string) => {
     if (!graphId) return;
@@ -147,6 +179,17 @@ export const GraphPage: React.FC = () => {
       await deleteEdge(edgeId);
     } catch (err) {
       console.error('Failed to delete edge:', err);
+    }
+  };
+
+  // Node type operations
+  const handleNodeTypeAdd = async (name: string, color: string) => {
+    if (!graphId) return;
+    try {
+      const newType = await createNodeType(graphId, name, color);
+      setNodeTypes((prev) => [...prev, newType]);
+    } catch (err) {
+      console.error('Failed to add node type:', err);
     }
   };
 
@@ -227,12 +270,17 @@ export const GraphPage: React.FC = () => {
             <GraphCanvas
               nodes={nodes}
               edges={edges}
+              nodeTypes={nodeTypes}
               userRole={userRole}
               onNodeAdd={handleNodeAdd}
               onNodeMove={handleNodeMove}
               onNodeDelete={handleNodeDelete}
               onEdgeAdd={handleEdgeAdd}
               onEdgeDelete={handleEdgeDelete}
+              onNodeLabelUpdate={handleNodeLabelUpdate}
+              onNodeTypeUpdate={handleNodeTypeUpdate}
+              onNodeCollapseToggle={handleNodeCollapseToggle}
+              onNodeTypeAdd={handleNodeTypeAdd}
             />
           </div>
           

@@ -53,6 +53,7 @@ CREATE TABLE nodes (
   graph_id UUID NOT NULL REFERENCES graphs(id) ON DELETE CASCADE,
   position_x FLOAT NOT NULL,
   position_y FLOAT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

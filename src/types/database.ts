@@ -46,6 +46,10 @@ export interface Node {
   graph_id: string;
   position_x: number;
   position_y: number;
+  label: string;
+  parent_id: string | null;
+  node_type: string;
+  is_collapsed: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -59,10 +63,24 @@ export interface Edge {
   created_at: string;
 }
 
+// Node Type (custom types per graph)
+export interface NodeType {
+  id: string;
+  graph_id: string;
+  name: string;
+  color: string;
+  created_at: string;
+}
+
 // Cytoscape element types
 export interface CytoscapeNode {
   data: {
     id: string;
+    label: string;
+    truncatedLabel: string;
+    nodeType: string;
+    parentId: string | null;
+    isCollapsed: boolean;
   };
   position: {
     x: number;
@@ -106,6 +124,11 @@ export interface Database {
         Row: Edge;
         Insert: Partial<Edge> & { graph_id: string; source_node_id: string; target_node_id: string };
         Update: Partial<Edge>;
+      };
+      node_types: {
+        Row: NodeType;
+        Insert: Partial<NodeType> & { graph_id: string; name: string };
+        Update: Partial<NodeType>;
       };
     };
     Enums: {
